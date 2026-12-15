@@ -833,7 +833,7 @@ requestAnimationFrame(frame);
     archPath = new Path2D();
     archPath.moveTo(dx, dy + dh);
     archPath.lineTo(dx, dy + L.r);
-    archPath.arc(dx + r, dy + L.r, L.r, Math.PI, 0);
+    archPath.arc(dx + L.r, dy + L.r, L.r, Math.PI, 0);
     archPath.lineTo(dx + dw, dy + dh);
     archPath.closePath();
     fig.style.width = fw + 'px';
