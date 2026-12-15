@@ -21,7 +21,6 @@
 [hidden] { display: none !important; }
 body { margin: 0; }
 main, #winter, #stage, #spring { position: fixed; inset: 0; overflow: hidden; }
-#stage { bottom: max(90px, calc(76px + env(safe-area-inset-bottom))); }
 .world, #fg, #c, #flight, #spillWrap, #spill, #tint, #vignette {
   position: absolute;
   inset: 0;
@@ -110,72 +109,45 @@ button:focus-visible { outline: 2px solid #f3bf78; outline-offset: 5px; }
 #fg { z-index: 6; pointer-events: none; }
 #tint { z-index: 7; pointer-events: none; mix-blend-mode: screen; opacity: calc(var(--open) * var(--fade) * .45); background: radial-gradient(circle at var(--cx) var(--cy), #ffd59c60, transparent 45%); }
 #vignette { z-index: 8; pointer-events: none; background: radial-gradient(ellipse at 50% 53%, transparent 54%, #02061075); }
-#ui {
-  position: absolute;
-  inset: auto 0 0;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 20px;
-  padding: 14px clamp(16px, 4vw, 55px) max(14px, env(safe-area-inset-bottom));
-  min-height: max(90px, calc(76px + env(safe-area-inset-bottom)));
-  background: #101b31;
-}
-#where { margin: 0; color: #dae2ef; }
-.ctl { display: flex; gap: 8px; }
-.ctl button, #wake {
-  min-height: 44px;
-  color: inherit;
-  border-radius: 999px;
-  border: 1px solid #95a3bf78;
-  padding: 8px 17px;
-  background: #23334f;
-  white-space: nowrap;
-}
-.ctl button:disabled { opacity: .42; cursor: default; }
-#step:not(:disabled) { border-color: #edbd7b; background: #483635; }
 #spring { z-index: 11; opacity: 0; pointer-events: none; transition: opacity .55s ease; }
 #spring.active { opacity: 1; pointer-events: auto; }
 #flight { pointer-events: none; }
 #c { cursor: pointer; touch-action: manipulation; }
 #greeting {
   position: absolute;
-  inset: 29% 0 auto;
-  margin: 0;
+  inset: 32% 7% auto;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  align-items: baseline;
   text-align: center;
   pointer-events: none;
-  color: #244434;
-  font: italic 600 clamp(4.2rem, 14vw, 13rem)/.95 "Cormorant Garamond", Georgia, serif;
-  letter-spacing: -.05em;
-  text-shadow: 0 3px 12px #fffbe4, 0 0 55px #fff9d7;
-  animation: greeting 1.35s ease both;
+  color: #284534;
+  font: italic 600 clamp(2.9rem, 12vw, 11rem)/1 "Cormorant Garamond", Georgia, serif;
+  text-shadow: 0 2px 8px #fffbe4, 0 0 20px #ffefb9;
 }
-@keyframes greeting {
-  from { opacity: 0; transform: translateY(18px) scale(.98); }
-  to { opacity: 1; transform: none; }
+#greeting span {
+  opacity: 0;
+  clip-path: inset(100% 0 0);
+  transform: translateY(8px);
+  transition: clip-path .9s ease, opacity .8s ease, transform .9s ease;
 }
-#wake {
+#greeting span.discovered { opacity: 1; clip-path: inset(0 -25% -35%); transform: none; }
+.visually-hidden {
   position: absolute;
-  inset: auto auto max(25px, env(safe-area-inset-bottom)) 50%;
-  transform: translateX(-50%);
-  background: #f6f5ddef;
-  color: #244434;
-  border-color: #39574970;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
-@media (max-width: 560px) {
-  #stage { bottom: max(114px, calc(100px + env(safe-area-inset-bottom))); }
-  #ui { flex-direction: column; justify-content: center; min-height: max(114px, calc(100px + env(safe-area-inset-bottom))); }
-}
+#c:focus-visible { outline-offset: -6px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
   </style>
 </head>
 <body>
-  <!-- Scene and bird animation adapted from CodePens by Vanessa Victorino.
-       https://codepen.io/editor/grauconejo13/pen/01a253a4-8613-7b1e-8bf8-34b3fba85d25
-       https://codepen.io/editor/grauconejo13/pen/01a23d19-d274-7ba3-b0e8-bef2d4e271f0 -->
+  <!-- Winter and bird animations adapted from CodePens by Vanessa Victorino. -->
   <main>
     <section id="winter" aria-label="Karlı gece">
       <div id="stage">
@@ -208,16 +180,12 @@ button:focus-visible { outline: 2px solid #f3bf78; outline-offset: 5px; }
         <canvas id="fg" aria-hidden="true"></canvas>
         <div id="tint"></div><div id="vignette"></div>
       </div>
-      <div id="ui">
-        <p id="where">Kapının ardında bir bahar sabahı var.</p>
-        <div class="ctl"><button id="toggle" type="button">Kapıyı aç</button><button id="step" type="button" disabled>İçeri geç</button></div>
-      </div>
     </section>
     <section id="spring" aria-label="Bahar sabahı" inert>
-      <canvas id="c" aria-hidden="true"></canvas>
-      <h1 id="greeting" hidden>Günaydın</h1>
+      <canvas id="c" tabindex="0" role="button" aria-label="Kuşları ve dalları hareketlendir"></canvas>
+      <div id="greeting" aria-hidden="true"><span>G</span><span>ü</span><span>n</span><span>a</span><span>y</span><span>d</span><span>ı</span><span>n</span></div>
       <canvas id="flight" aria-hidden="true"></canvas>
-      <button id="wake" type="button">Kuşlara dokun</button>
+      <p id="message" class="visually-hidden" role="status"></p>
     </section>
   </main>
   <script>
@@ -225,8 +193,11 @@ button:focus-visible { outline: 2px solid #f3bf78; outline-offset: 5px; }
 const cv = document.getElementById('c'),
   flight = document.getElementById('flight'),
   spring = document.getElementById('spring'),
-  greeting = document.getElementById('greeting'),
-  wake = document.getElementById('wake');
+  letters = [...document.querySelectorAll('#greeting span')],
+  announcement = document.getElementById('message');
+const discovered = new Set();
+const ripples = [];
+const letterCenter = index => .07 + (index + .5) * .86 / letters.length;
 const groundContext = cv.getContext('2d');
 const flightContext = flight.getContext('2d');
 let ctx = groundContext;
@@ -242,10 +213,7 @@ let S = 1,
   birds = [],
   clouds = [],
   leaves = [],
-  startled = false,
-  occ = [],
   R,
-  nextDep = 5,
   t = 0,
   last = 0;
 
@@ -340,6 +308,7 @@ function build() {
   R = mulberry(11);
   segs = [];
   const trunks = [[205, -89, 26], [372, -87, 21], [560, -63, 18], [-30, -52, 13], [760, -71, 14], [1010, -80, 12]];
+  for (let x = 1160; x - ox < WW + 160; x += 245) trunks.push([x, -88, 14]);
 
   for (const [x, a, w] of trunks) {
     CAP = segs.length + 950;
@@ -365,16 +334,15 @@ function build() {
     const s = segs[i];
     if (perches.every(j => (segs[j].bx - s.bx) ** 2 + (segs[j].by - s.by) ** 2 > 66 * 66)) perches.push(i);
   }
-  occ = perches.map(() => false);
   const count = Math.min(perches.length, Math.max(13, Math.round(WW * WH / (1080 * 1440) * 35)));
   birds = [];
   for (let k = 0; k < count; k++) {
-    occ[k] = true;
     birds.push(newBird(k));
   }
   clouds = [[.75, .04, .5, .07], [.95, .12, .3, .05], [.25, .02, .4, .05], [.6, .17, .35, .04], [.9, .3, .25, .04],
     [1, .52, .2, .05], [.1, .78, .22, .04], [.8, .88, .3, .05], [.3, .97, .45, .06], [.95, .97, .3, .05]]
     .map(([x, y, rx, ry]) => ({ x: x * WW, y: y * WH, rx: rx * Math.max(WW, 1080), ry: ry * WH, v: rnd(5, 12) }));
+  ripples.length = 0;
   t = 0;
 }
 function newBird(pi) {
@@ -397,7 +365,15 @@ function pose() {
       sy = p.ey;
       base = p.cum;
     }
-    s.cum = base + s.amp * wind(s, sx);
+    let shake = 0;
+    for (const ripple of ripples) {
+      const distance = Math.hypot(sx - ripple.x, sy - ripple.y);
+      if (distance < ripple.radius) {
+        const falloff = 1 - distance / ripple.radius;
+        shake += .13 * falloff * Math.sin(ripple.age * 19 - distance * .016) * Math.exp(-2.5 * ripple.age);
+      }
+    }
+    s.cum = base + s.amp * wind(s, sx) + shake * Math.min(1, 2 / s.w);
     const a = s.a + s.cum;
     s.sx = sx;
     s.sy = sy;
@@ -519,92 +495,55 @@ function flyBird(b) {
   drawWing(w.na, w.nl); // near wing
   ctx.restore();
 }
-function flapStep(b, dt, rate) {
-  if (b.glide > 0) {
-    b.glide -= dt;
-    return;
-  }
-  const before = ((b.flap % TAU) + TAU) % TAU;
-  b.flap += dt * rate;
-  if (((b.flap % TAU) + TAU) % TAU < before && Math.random() < .3) b.glide = rand(.3, .8);
+function depart(bird, x) {
+  const branch = segs[perches[bird.pi]];
+  const dir = branch.ex < x ? -1 : 1;
+  bird.state = 'out';
+  bird.flight = {
+    age: 0,
+    duration: rand(1.95, 2.85),
+    delay: rand(0, .19),
+    width: dir * rand(90, 175),
+    height: rand(105, 205),
+    x: branch.ex,
+    y: branch.ey,
+  };
+  bird.x = branch.ex;
+  bird.y = branch.ey;
+  bird.flap = rand(0, TAU);
 }
 
-function depart(b, awayX) {
-  const s = segs[perches[b.pi]];
-  occ[b.pi] = false;
-  b.state = 'out';
-  b.x = s.ex;
-  b.y = s.ey - 30 * b.s;
-  const dir = awayX !== undefined ? (b.x < awayX ? -1 : 1) : (b.flip ? -1 : 1);
-  b.vx = dir * rand(150, 240);
-  b.vy = -rand(90, 170);
-  b.flap = rand(0, TAU);
-  b.glide = 0;
-}
 function update(dt) {
-  for (const c of clouds) {
-    c.x += c.v * dt;
-    if (c.x - c.rx > WW) c.x = -c.rx;
+  for (const cloud of clouds) {
+    cloud.x += cloud.v * dt;
+    if (cloud.x - cloud.rx > WW) cloud.x = -cloud.rx;
   }
-  nextDep -= dt;
-  if (startled && nextDep <= 0) {
-    const perched = birds.filter(b => b.state === 'perch');
-    if (perched.length > 4) {
-      const lead = perched[Math.floor(Math.random() * perched.length)],
-        ls = segs[perches[lead.pi]];
-      const group = Math.random() < .35 ? perched.filter(b => {
-        const s = segs[perches[b.pi]];
-        return Math.hypot(s.ex - ls.ex, s.ey - ls.ey) < 200;
-      }).slice(0, 6) : [lead];
-      group.forEach((b, i) => setTimeout(() => b.state === 'perch' && depart(b), i * rand(60, 220)));
+  for (const ripple of ripples) ripple.age += dt;
+  while (ripples.length && ripples[0].age > 1.7) ripples.shift();
+
+  for (const bird of birds) {
+    if (bird.state === 'perch') {
+      bird.tw *= Math.max(0, 1 - dt * 3);
+      continue;
     }
-    nextDep = rand(3, 8);
-  }
-  for (const b of birds) {
-    if (b.state === 'perch') {
-      if (Math.random() < dt * .15) b.tw = rand(-6, 6);
-      b.tw *= 1 - Math.min(1, dt * 3);
-    } else if (b.state === 'out') {
-      b.vy -= 40 * dt;
-      b.x += b.vx * dt;
-      b.y += b.vy * dt;
-      flapStep(b, dt, 19);
-      if (b.x < -120 || b.x > WW + 120 || b.y < -120) {
-        b.state = 'away';
-        b.wait = rand(1.5, 6);
-      }
-    } else if (b.state === 'away') {
-      b.wait -= dt;
-      if (b.wait <= 0) {
-        const free = occ.map((o, i) => o ? -1 : i).filter(i => i >= 0);
-        if (free.length) {
-          b.pi = free[Math.floor(Math.random() * free.length)];
-          occ[b.pi] = true;
-          const left = Math.random() < .5;
-          b.x = left ? -80 : WW + 80;
-          b.y = rand(-40, WH * .4);
-          b.vx = left ? 200 : -200;
-          b.vy = 40;
-          b.state = 'in';
-        } else b.wait = 2;
-      }
-    } else {
-      const s = segs[perches[b.pi]],
-        dx = s.ex - b.x,
-        dy = s.ey - b.y,
-        d = Math.hypot(dx, dy) || 1;
-      const sp = Math.min(260, d * 2.2 + 30),
-        k = 1 - Math.exp(-3 * dt);
-      b.vx += (dx / d * sp - b.vx) * k;
-      b.vy += (dy / d * sp - b.vy) * k;
-      b.x += b.vx * dt;
-      b.y += b.vy * dt;
-      flapStep(b, dt, d > 110 ? 19 : 24);
-      if (d < 8) {
-        b.state = 'perch';
-        b.flip = b.vx < 0;
-        b.tw = b.flip ? 6 : -6;
-      }
+    const flight = bird.flight;
+    flight.age += dt;
+    if (flight.age < flight.delay) continue;
+    const progress = Math.min(1, (flight.age - flight.delay) / flight.duration);
+    const branch = segs[perches[bird.pi]];
+    const arc = Math.sin(Math.PI * progress);
+    const x = flight.x + (branch.ex - flight.x) * progress + flight.width * Math.sin(TAU * progress) * arc;
+    const y = flight.y + (branch.ey - flight.y) * progress - flight.height * arc;
+    bird.vx = (x - bird.x) / dt;
+    bird.vy = (y - bird.y) / dt;
+    bird.x = x;
+    bird.y = y;
+    bird.flap += dt * 22;
+    bird.state = progress > .7 ? 'in' : 'out';
+    if (progress === 1) {
+      bird.state = 'perch';
+      bird.flip = bird.vx < 0;
+      bird.tw = bird.flip ? 6 : -6;
     }
   }
 }
@@ -660,6 +599,10 @@ function drawLandscape() {
 
 function draw() {
   drawLandscape();
+  flightContext.setTransform(1, 0, 0, 1, 0, 0);
+  flightContext.clearRect(0, 0, flight.width, flight.height);
+  flightContext.setTransform(S, 0, 0, S, 0, 0);
+  ctx = flightContext;
   ctx.strokeStyle = '#4a4c33';
   ctx.fillStyle = INK;
   ctx.lineCap = 'round';
@@ -681,22 +624,26 @@ function draw() {
     ctx.fill();
   }
   ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'destination-out';
+  const letterWidth = .86 * WW / letters.length;
+  const letterHeight = Math.min(WW * .12, WH * .19);
+  for (const index of discovered) {
+    ctx.save();
+    ctx.translate(letterCenter(index) * WW, WH * .32 + letterHeight * .48);
+    ctx.scale(letterWidth * .78, letterHeight * .96);
+    const clearing = ctx.createRadialGradient(0, 0, .47, 0, 0, 1);
+    clearing.addColorStop(0, 'rgba(0,0,0,.86)');
+    clearing.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = clearing;
+    ctx.fillRect(-1, -1, 2, 2);
+    ctx.restore();
+  }
+  ctx.globalCompositeOperation = 'source-over';
   ctx.fillStyle = INK;
   ctx.strokeStyle = INK;
-  for (const b of birds) if (b.state === 'perch' && b.back) perchBird(b);
   for (const bird of birds) {
-    if (bird.state === 'perch' && !bird.back) perchBird(bird);
-  }
-
-  flightContext.setTransform(1, 0, 0, 1, 0, 0);
-  flightContext.clearRect(0, 0, flight.width, flight.height);
-  flightContext.setTransform(S, 0, 0, S, 0, 0);
-  flightContext.fillStyle = INK;
-  flightContext.strokeStyle = INK;
-  flightContext.lineCap = 'round';
-  ctx = flightContext;
-  for (const bird of birds) {
-    if (bird.state !== 'perch' && bird.state !== 'away') flyBird(bird);
+    if (bird.state === 'perch' || bird.flight.age < bird.flight.delay) perchBird(bird);
+    else flyBird(bird);
   }
   ctx = groundContext;
 }
@@ -713,38 +660,44 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-function startle(x) {
+function disturb(x, y, index) {
   if (spring.inert) return;
-  const flock = birds.filter(bird => bird.state === 'perch');
-  startled = true;
-  if (reduce) {
-    for (const bird of flock) bird.state = 'away';
-    draw();
-  } else {
-    flock.forEach((bird, index) => {
-      setTimeout(() => {
-        if (birds.includes(bird) && bird.state === 'perch') depart(bird, x);
-      }, Math.min(320, index * 12));
-    });
+  const radius = Math.min(285, Math.max(170, WW * .23));
+  if (!reduce) {
+    ripples.push({ x, y, radius: radius * 1.2, age: 0 });
+    for (const bird of birds) {
+      if (bird.state !== 'perch') continue;
+      const branch = segs[perches[bird.pi]];
+      if (Math.hypot(branch.ex - x, branch.ey - 20 - y) < radius) depart(bird, x);
+    }
   }
-  if (greeting.hidden) {
-    greeting.hidden = false;
-    greeting.setAttribute('tabindex', '-1');
-    greeting.focus({ preventScroll: true });
-    wake.hidden = true;
+
+  if (!discovered.has(index)) {
+    discovered.add(index);
+    letters[index].classList.add('discovered');
+    if (discovered.size === letters.length) announcement.textContent = 'Günaydın';
   }
+  if (reduce) draw();
 }
 
 cv.addEventListener('click', event => {
-  const x = event.clientX * WW / innerWidth;
-  startle(x);
+  if (event.detail === 0) return;
+  const { left, top, width, height } = cv.getBoundingClientRect();
+  const x = (event.clientX - left) / width;
+  const y = (event.clientY - top) / height;
+  const index = Math.max(0, Math.min(letters.length - 1, Math.floor((x - .07) / .86 * letters.length)));
+  disturb(x * WW, y * WH, index);
 });
-wake.addEventListener('click', () => startle(WW / 2));
+cv.addEventListener('keydown', event => {
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  event.preventDefault();
+  const next = letters.findIndex((_, index) => !discovered.has(index));
+  if (next !== -1) disturb(letterCenter(next) * WW, WH * .4, next);
+});
 
 function resizeSpring() {
   build();
   pose();
-  if (reduce && startled) for (const bird of birds) bird.state = 'away';
   draw();
 }
 
@@ -830,11 +783,11 @@ requestAnimationFrame(frame);
   const fx = [];
   const S = { open: 0, target: 0, rv: -90, phase: 'idle', outside: 'winter', inside: 'summer', side: -1, figX: 0, figY: 0, figO: 1, t0: 0, r0: 0, revealing: false, steamAcc: 0, breathT: 2 };
   const mouse = { x: 0, y: 0, tx: 0, ty: 0, touched: false };
-  const fig = $('#figure'), door = $('#door'), btnT = $('#toggle'), btnS = $('#step'), where = $('#where');
+  const fig = $('#figure'), door = $('#door');
 
   /* ---------- layout ---------- */
   const stage = $('#stage');
-  const winter = $('#winter'), spring = $('#spring'), grove = $('#c');
+  const winter = $('#winter'), spring = $('#spring'), grove = $('#c'), foliage = $('#flight');
   let queuedEntry = false;
 
   function layout() {
@@ -1413,9 +1366,7 @@ requestAnimationFrame(frame);
     if (S.phase !== 'idle') return;
     queuedEntry = false;
     S.target = v ? 1 : 0;
-    btnT.textContent = v ? 'Kapıyı kapat' : 'Kapıyı aç';
     door.setAttribute('aria-label', v ? 'Kapıdan geç' : 'Kapıyı aç');
-    where.textContent = v ? 'Kapının içindeki manzaraya dokun.' : 'Kapının ardında bir bahar sabahı var.';
   }
   function stepThrough() {
     if (S.phase !== 'idle' || S.target !== 1) return;
@@ -1428,30 +1379,22 @@ requestAnimationFrame(frame);
     S.t0 = performance.now();
     S.walkFrom = S.figX;
     fig.classList.add('walking');
-    btnS.disabled = btnT.disabled = true;
+    door.disabled = true;
   }
   function finishCrossing() {
     S.phase = 'finished';
     spring.inert = false;
     spring.classList.add('active');
     winter.inert = true;
-    $('#wake').focus({ preventScroll: true });
+    if (keyboardEntry) grove.focus({ preventScroll: true });
     setTimeout(() => { winter.hidden = true; }, reduce ? 0 : 600);
   }
 
-  door.addEventListener('click', () => {
+  let keyboardEntry = false;
+  door.addEventListener('click', event => {
+    keyboardEntry = event.detail === 0;
     if (S.target === 1) stepThrough();
     else setOpen(true);
-  });
-  btnT.addEventListener('click', () => setOpen(S.target < .5));
-  btnS.addEventListener('click', stepThrough);
-  addEventListener('keydown', e => {
-    if (e.target !== document.body || winter.inert) return;
-    if (e.key === ' ' || e.key === 'o') {
-      e.preventDefault();
-      setOpen(S.target < .5);
-    }
-    if (e.key === 'Enter') stepThrough();
   });
   addEventListener('pointermove', e => {
     const bounds = stage.getBoundingClientRect();
@@ -1493,11 +1436,14 @@ requestAnimationFrame(frame);
       if (k >= .6 && !S.revealing) {
         S.revealing = true;
         S.r0 = now;
+        door.hidden = true;
+        $('#spillWrap').hidden = true;
+        $('#tint').hidden = true;
       }
       if (k >= 1) S.phase = 'crossing';
     }
     if (S.revealing) {
-      const maxR = Math.hypot(Math.max(L.cx, W - L.cx), Math.max(L.cy, H - L.cy)) + 120, k = Math.min(1, (now - S.r0) / (reduce ? 700 : 2600));
+      const maxR = Math.hypot(Math.max(L.cx, W - L.cx), Math.max(L.cy, H - L.cy)) + 120, k = Math.min(1, (now - S.r0) / 1650);
       S.rv = -90 + easeIO(k) * (maxR + 90);
       if (k >= 1) {
         finishCrossing();
@@ -1508,7 +1454,6 @@ requestAnimationFrame(frame);
     root.style.setProperty('--open', S.open.toFixed(4));
     root.style.setProperty('--fade', fade.toFixed(3));
     root.style.setProperty('--rv', S.rv.toFixed(1) + 'px');
-    btnS.disabled = !(S.phase === 'idle' && S.target === 1);
     fig.style.opacity = S.figO;
     fig.style.transform = `translate(${S.figX}px,${S.figY}px) scaleX(${S.side < 0 ? 1 : -1})`;
 
@@ -1520,6 +1465,7 @@ requestAnimationFrame(frame);
     const ic = ins.ctx;
     if (S.revealing) {
       ic.drawImage(grove, 0, 0, W, H);
+      ic.drawImage(foliage, 0, 0, W, H);
     } else if (S.target || S.open > .01) {
       paintSummer(ic, t, -mouse.x * 28, -mouse.y * 12);
       drawParts(ic, ins, t);
