@@ -123,7 +123,7 @@ button:focus-visible { outline: 2px solid #f3bf78; outline-offset: 5px; }
   pointer-events: none;
   color: #284534;
   font: italic 600 clamp(2.9rem, 12vw, 11rem)/1 "Cormorant Garamond", Georgia, serif;
-  text-shadow: 0 2px 8px #fffbe4, 0 0 20px #ffefb9;
+  text-shadow: 0 0 4px #fffbe4, 0 1px 11px #ffefb9;
 }
 #greeting span {
   opacity: 0;
@@ -624,15 +624,21 @@ function draw() {
     ctx.fill();
   }
   ctx.globalAlpha = 1;
+  ctx.fillStyle = INK;
+  ctx.strokeStyle = INK;
+  for (const bird of birds) {
+    if (bird.state === 'perch' || bird.flight.age < bird.flight.delay) perchBird(bird);
+  }
+
   ctx.globalCompositeOperation = 'destination-out';
   const letterWidth = .86 * WW / letters.length;
   const letterHeight = Math.min(WW * .12, WH * .19);
   for (const index of discovered) {
     ctx.save();
     ctx.translate(letterCenter(index) * WW, WH * .32 + letterHeight * .48);
-    ctx.scale(letterWidth * .78, letterHeight * .96);
-    const clearing = ctx.createRadialGradient(0, 0, .47, 0, 0, 1);
-    clearing.addColorStop(0, 'rgba(0,0,0,.86)');
+    ctx.scale(letterWidth * .93, letterHeight * 1.06);
+    const clearing = ctx.createRadialGradient(0, 0, .66, 0, 0, 1);
+    clearing.addColorStop(0, 'rgba(0,0,0,.94)');
     clearing.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = clearing;
     ctx.fillRect(-1, -1, 2, 2);
@@ -642,8 +648,7 @@ function draw() {
   ctx.fillStyle = INK;
   ctx.strokeStyle = INK;
   for (const bird of birds) {
-    if (bird.state === 'perch' || bird.flight.age < bird.flight.delay) perchBird(bird);
-    else flyBird(bird);
+    if (bird.state !== 'perch' && bird.flight.age >= bird.flight.delay) flyBird(bird);
   }
   ctx = groundContext;
 }
