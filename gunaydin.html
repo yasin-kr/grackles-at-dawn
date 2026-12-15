@@ -189,6 +189,7 @@ button:focus-visible { outline: 2px solid #f3bf78; outline-offset: 5px; }
     </section>
   </main>
   <script>
+(() => {
 
 const cv = document.getElementById('c'),
   flight = document.getElementById('flight'),
@@ -714,8 +715,11 @@ addEventListener('resize', () => {
 resizeSpring();
 requestAnimationFrame(frame);
 
+})();
+
   </script>
   <script>
+(() => {
 {
   const $ = s => document.querySelector(s),
     root = document.documentElement;
@@ -1500,6 +1504,8 @@ requestAnimationFrame(frame);
   layout();
   requestAnimationFrame(frame);
 }
+})();
+
   </script>
 </body>
 </html>
