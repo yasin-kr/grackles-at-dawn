@@ -10,9 +10,7 @@
 
 :root {
   --open: 0;
-  --fade: 1;
   --spill: 255, 196, 128;
-  --rv: -90px;
   color: #f6f3ee;
   background: #101b31;
   font: 15px/1.45 system-ui, sans-serif;
@@ -28,12 +26,8 @@ main, #winter, #stage, #spring { position: fixed; inset: 0; overflow: hidden; }
   height: 100%;
 }
 .world.outside { z-index: 1; }
-.world.inside {
-  z-index: 2;
-  mask: var(--arch) var(--dx) var(--dy) / var(--dw) var(--dh) no-repeat,
-    radial-gradient(circle at var(--cx) var(--cy), #000 var(--rv), transparent calc(var(--rv) + 90px));
-}
-#spillWrap { z-index: 3; pointer-events: none; filter: blur(10px); opacity: calc(var(--open) * var(--fade)); }
+.world.inside { z-index: 2; }
+#spillWrap { z-index: 3; pointer-events: none; filter: blur(10px); opacity: var(--open); }
 #spill {
   clip-path: var(--spillPoly);
   background: linear-gradient(transparent var(--gy), rgba(var(--spill), .45) var(--gy), transparent calc(var(--gy) + var(--dh) * .55));
@@ -98,6 +92,7 @@ button:focus-visible { outline: 2px solid #f3bf78; outline-offset: 5px; }
 .mound.l { left: -18%; }
 .mound.r { right: -18%; }
 #figure { position: absolute; z-index: 5; pointer-events: none; }
+#figure { transform-origin: center bottom; }
 #figure svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .tail { transform-box: view-box; transform-origin: 24px 45px; animation: flutter 2.6s ease-in-out infinite alternate; }
 @keyframes flutter { to { transform: rotate(-9deg); } }
@@ -107,10 +102,20 @@ button:focus-visible { outline: 2px solid #f3bf78; outline-offset: 5px; }
 @keyframes stride { from { transform: rotate(-15deg); } to { transform: rotate(15deg); } }
 .rim { fill: none; stroke: rgb(var(--spill)); stroke-width: 1.25; opacity: var(--open); stroke-linecap: round; }
 #fg { z-index: 6; pointer-events: none; }
-#tint { z-index: 7; pointer-events: none; mix-blend-mode: screen; opacity: calc(var(--open) * var(--fade) * .45); background: radial-gradient(circle at var(--cx) var(--cy), #ffd59c60, transparent 45%); }
+#tint { z-index: 7; pointer-events: none; mix-blend-mode: screen; opacity: calc(var(--open) * .45); background: radial-gradient(circle at var(--cx) var(--cy), #ffd59c60, transparent 45%); }
 #vignette { z-index: 8; pointer-events: none; background: radial-gradient(ellipse at 50% 53%, transparent 54%, #02061075); }
-#spring { z-index: 11; opacity: 0; pointer-events: none; transition: opacity .55s ease; }
-#spring.active { opacity: 1; pointer-events: auto; }
+#spring { z-index: 11; visibility: hidden; pointer-events: none; }
+#spring.active { visibility: visible; pointer-events: auto; }
+#spring.active::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at var(--cx) var(--cy), #fff9db, #fff9db55 68%, transparent);
+  animation: spring-light .55s ease-out both;
+}
+@keyframes spring-light { from { opacity: .7; } to { opacity: 0; } }
 #flight { pointer-events: none; }
 #c { cursor: pointer; touch-action: manipulation; }
 #greeting {
@@ -143,6 +148,7 @@ button:focus-visible { outline: 2px solid #f3bf78; outline-offset: 5px; }
 #c:focus-visible { outline-offset: -6px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  #spring.active::after { display: none; }
 }
   </style>
 </head>
@@ -728,7 +734,6 @@ requestAnimationFrame(frame);
   const rand = (a, b) => a + Math.random() * (b - a);
   const lerp = (a, b, k) => a + (b - a) * k;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const easeIO = k => k < .5 ? 4 * k * k * k : 1 - ((-2 * k + 2) ** 3) / 2;
   const easeSine = k => -(Math.cos(Math.PI * k) - 1) / 2;
   function rng(seed) {
     return () => {
@@ -790,13 +795,13 @@ requestAnimationFrame(frame);
   for (const k in worlds) worlds[k].ctx = worlds[k].canvas.getContext('2d');
   const fg = $('#fg'), fgc = fg.getContext('2d');
   const fx = [];
-  const S = { open: 0, target: 0, rv: -90, phase: 'idle', outside: 'winter', inside: 'summer', side: -1, figX: 0, figY: 0, figO: 1, t0: 0, r0: 0, revealing: false, steamAcc: 0, breathT: 2 };
+  const S = { open: 0, target: 0, phase: 'idle', outside: 'winter', inside: 'summer', side: -1, figX: 0, figY: 0, t0: 0, steamAcc: 0, breathT: 2 };
   const mouse = { x: 0, y: 0, tx: 0, ty: 0, touched: false };
   const fig = $('#figure'), door = $('#door');
 
   /* ---------- layout ---------- */
   const stage = $('#stage');
-  const winter = $('#winter'), spring = $('#spring'), grove = $('#c'), foliage = $('#flight');
+  const winter = $('#winter'), spring = $('#spring'), grove = $('#c');
   let queuedEntry = false;
 
   function layout() {
@@ -823,14 +828,12 @@ requestAnimationFrame(frame);
     set('--cx', cx + 'px');
     set('--cy', L.cy + 'px');
     set('--gy', gy + 'px');
-    const r = dw / 2, svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${dw}' height='${dh}' viewBox='0 0 ${dw} ${dh}'><path d='M0 ${dh}L0 ${r}A${r} ${r} 0 0 1 ${dw} ${r}L${dw} ${dh}Z' fill='black'/></svg>`;
-    set('--arch', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
     const by = Math.min(H + 20, gy + dh * .6);
     set('--spillPoly', `polygon(${dx}px ${gy}px, ${dx + dw}px ${gy}px, ${dx + dw * 2.2}px ${by}px, ${dx - dw * 1.2}px ${by}px)`);
     archPath = new Path2D();
     archPath.moveTo(dx, dy + dh);
-    archPath.lineTo(dx, dy + r);
-    archPath.arc(dx + r, dy + r, r, Math.PI, 0);
+    archPath.lineTo(dx, dy + L.r);
+    archPath.arc(dx + r, dy + L.r, L.r, Math.PI, 0);
     archPath.lineTo(dx + dw, dy + dh);
     archPath.closePath();
     fig.style.width = fw + 'px';
@@ -1159,7 +1162,7 @@ requestAnimationFrame(frame);
   const ESC = { in: { snow: .14, petal: .45, mote: .16 }, out: { snow: .1, petal: .35, mote: .12 } };
   function stepWorld(wd, dt, t, role) {
     const other = worlds[role === 'outside' ? S.inside : S.outside];
-    const cross = S.open > .3 && !S.revealing;
+    const cross = S.open > .3;
     for (let i = wd.parts.length - 1; i >= 0; i--) {
       const p = wd.parts[i];
       update(wd, p, dt, t, role);
@@ -1337,7 +1340,7 @@ requestAnimationFrame(frame);
 
   /* ---------- fx: steam + breath ---------- */
   function emitFx(dt, t) {
-    if (S.open > .15 && !S.revealing) {
+    if (S.open > .15) {
       S.steamAcc += dt * 11 * S.open * (reduce ? .4 : 1);
       while (S.steamAcc > 1) {
         S.steamAcc--;
@@ -1392,11 +1395,13 @@ requestAnimationFrame(frame);
   }
   function finishCrossing() {
     S.phase = 'finished';
+    stageObserver.disconnect();
+    clearTimeout(rz);
+    winter.inert = true;
+    winter.hidden = true;
     spring.inert = false;
     spring.classList.add('active');
-    winter.inert = true;
     if (keyboardEntry) grove.focus({ preventScroll: true });
-    setTimeout(() => { winter.hidden = true; }, reduce ? 0 : 600);
   }
 
   let keyboardEntry = false;
@@ -1433,38 +1438,24 @@ requestAnimationFrame(frame);
     mouse.y += (mouse.ty - mouse.y) * Math.min(1, dt * 2.5);
     S.open = reduce ? S.target : S.open + (S.target - S.open) * Math.min(1, dt * 4);
     if (queuedEntry && S.open >= .72) stepThrough();
-    if (reduce && S.phase === 'walking') {
-      finishCrossing();
-      return;
-    }
+    let depth = 1;
     if (S.phase === 'walking') {
-      const k = Math.min(1, (now - S.t0) / (reduce ? 300 : 1900)), tx = L.cx - L.fw / 2;
-      S.figX = lerp(S.walkFrom, tx, easeSine(k));
-      S.figY = figHome(S.side).y - Math.abs(Math.sin(k * Math.PI * 4)) * L.fh * .012;
-      S.figO = k < .72 ? 1 : 1 - (k - .72) / .28;
-      if (k >= .6 && !S.revealing) {
-        S.revealing = true;
-        S.r0 = now;
-        door.hidden = true;
-        $('#spillWrap').hidden = true;
-        $('#tint').hidden = true;
-      }
-      if (k >= 1) S.phase = 'crossing';
-    }
-    if (S.revealing) {
-      const maxR = Math.hypot(Math.max(L.cx, W - L.cx), Math.max(L.cy, H - L.cy)) + 120, k = Math.min(1, (now - S.r0) / 1650);
-      S.rv = -90 + easeIO(k) * (maxR + 90);
-      if (k >= 1) {
+      const progress = reduce ? 1 : Math.min(1, (now - S.t0) / 1450);
+      if (progress === 1) {
         finishCrossing();
         return;
       }
+
+      const walk = easeSine(Math.min(1, progress / .82));
+      const threshold = clamp((progress - .82) / .18, 0, 1);
+      const home = figHome(S.side);
+      S.figX = lerp(S.walkFrom, L.cx - L.fw / 2, walk);
+      S.figY = home.y - Math.abs(Math.sin(walk * Math.PI * 4)) * L.fh * .012 - threshold * L.fh * .045;
+      depth = 1 - easeSine(threshold) * .17;
     }
-    const fade = S.revealing ? 1 - clamp(S.rv / (L.dh * 1.5), 0, 1) : 1;
+
     root.style.setProperty('--open', S.open.toFixed(4));
-    root.style.setProperty('--fade', fade.toFixed(3));
-    root.style.setProperty('--rv', S.rv.toFixed(1) + 'px');
-    fig.style.opacity = S.figO;
-    fig.style.transform = `translate(${S.figX}px,${S.figY}px) scaleX(${S.side < 0 ? 1 : -1})`;
+    fig.style.transform = `translate(${S.figX}px,${S.figY}px) scale(${depth})`;
 
     const out = worlds[S.outside], ins = worlds[S.inside];
     stepWorld(out, dt, t, 'outside');
@@ -1472,12 +1463,13 @@ requestAnimationFrame(frame);
     emitFx(dt, t);
     PAINT[out.kind](out.ctx, t, -mouse.x * 6, -mouse.y * 4);
     const ic = ins.ctx;
-    if (S.revealing) {
-      ic.drawImage(grove, 0, 0, W, H);
-      ic.drawImage(foliage, 0, 0, W, H);
-    } else if (S.target || S.open > .01) {
+    ic.clearRect(0, 0, W, H);
+    if (S.open > .01) {
+      ic.save();
+      ic.clip(archPath);
       paintSummer(ic, t, -mouse.x * 28, -mouse.y * 12);
       drawParts(ic, ins, t);
+      ic.restore();
     }
 
     fgc.clearRect(0, 0, W, H);
@@ -1486,15 +1478,6 @@ requestAnimationFrame(frame);
     if (S.open > .02) {
       fgc.globalAlpha = Math.min(1, S.open * 3);
       fgc.fill(archPath);
-    }
-    if (S.rv > 0) {
-      const R = S.rv + 90, gr = fgc.createRadialGradient(L.cx, L.cy, 0, L.cx, L.cy, R);
-      gr.addColorStop(0, '#000');
-      gr.addColorStop(S.rv / R, '#000');
-      gr.addColorStop(1, 'rgba(0,0,0,0)');
-      fgc.globalAlpha = 1;
-      fgc.fillStyle = gr;
-      fgc.fillRect(0, 0, W, H);
     }
     fgc.globalCompositeOperation = 'source-over';
     fgc.globalAlpha = 1;
